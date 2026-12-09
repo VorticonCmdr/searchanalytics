@@ -32,6 +32,9 @@ import {
   pageFilterFor,
   parseTimestamp,
   readSharedUrlState,
+  searchTypeParams,
+  initSearchTypeControls,
+  syncSearchTypeUi,
   removeFilter,
   setClipboard,
   showChartState,
@@ -50,6 +53,7 @@ const currentURL = new URL(document.location);
 let settings = {
   properties: [],
   type: currentURL.searchParams.get("type") || "discover",
+  scope: currentURL.searchParams.get("scope") || "overall",
   from:
     currentURL.searchParams.get("from") ||
     `${new Date().getFullYear()}-01-01`,
@@ -94,7 +98,7 @@ async function getPages() {
   const requestBody = {
     aggregationType: "AUTO",
     dataState: "FINAL",
-    type: settings.type,
+    ...searchTypeParams(settings),
     rowLimit: 10000,
     startDate: settings.from,
     endDate: settings.to,
@@ -170,7 +174,7 @@ async function getTimeline() {
     aggregationType: "AUTO",
     startRow: 0,
     dimensions: ["DATE"],
-    searchType: settings.type,
+    ...searchTypeParams(settings),
     rowLimit: 10000,
     dataState: settings.dataState,
     startDate: settings.from,
@@ -924,7 +928,7 @@ async function init() {
   initAuth(settings, { onSignIn: loadAll, onSignOut: clearAll });
 
   showProperty(settings.siteUrl);
-  $("#type").val(settings.type);
+  syncSearchTypeUi(settings);
   $("#groupBy").val(settings.groupBy);
 
   $("#from").val(settings.from);
@@ -942,10 +946,7 @@ async function init() {
 
   initTabs();
 
-  $("#type").on("change", function () {
-    let type = $(this).val();
-    settings.type = type;
-    addFilter("type", type);
+  initSearchTypeControls(settings, () => {
     getTimeline();
     getPages();
   });

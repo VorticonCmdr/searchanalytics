@@ -368,6 +368,58 @@ export function addFilters(values) {
   history.pushState(null, "", u.search);
 }
 
+// ── search type & scope ──────────────────────────────────────────────────────
+
+/** Types for which the API accepts scope "generativeAi" (data from 2026-05-18). */
+export const GENAI_SCOPE_TYPES = ["web", "webMultimodal", "discover"];
+
+/** Effective scope: "generativeAi" only when chosen and supported by the type. */
+export function effectiveScope(settings) {
+  return settings.scope === "generativeAi" && GENAI_SCOPE_TYPES.includes(settings.type)
+    ? "generativeAi"
+    : "overall";
+}
+
+/** `type` (+ `scope` when not the default) for a searchAnalytics/query body. */
+export function searchTypeParams(settings) {
+  return effectiveScope(settings) === "generativeAi"
+    ? { type: settings.type, scope: "generativeAi" }
+    : { type: settings.type };
+}
+
+/** Puts settings.type/scope into the #type/#scope selects; disables #scope where unsupported. */
+export function syncSearchTypeUi(settings) {
+  const supported = GENAI_SCOPE_TYPES.includes(settings.type);
+  $("#type").val(settings.type);
+  $("#scope")
+    .val(supported ? settings.scope : "overall")
+    .prop("disabled", !supported)
+    .attr(
+      "title",
+      supported
+        ? "Performance scope (generative AI data starts May 18, 2026)"
+        : "Generative AI scope is only available for Web search, Lens & multimodal and Discover",
+    );
+}
+
+/**
+ * Wires the #type and #scope selects: updates settings and the URL (one history
+ * entry; scope "overall" is the default and left out), then calls onChange.
+ */
+export function initSearchTypeControls(settings, onChange) {
+  $("#type, #scope").on("change", function () {
+    settings.type = $("#type").val();
+    if (this.id === "scope") settings.scope = $("#scope").val();
+    syncSearchTypeUi(settings);
+    const u = new URL(document.location.href);
+    u.searchParams.set("type", settings.type);
+    if (settings.scope === "generativeAi") u.searchParams.set("scope", settings.scope);
+    else u.searchParams.delete("scope");
+    history.pushState(null, "", u.search);
+    onChange();
+  });
+}
+
 export function removeFilter(name) {
   const u = new URL(document.location.href);
   u.searchParams.delete(name);
@@ -441,7 +493,8 @@ export function sanitizeFilename(input) {
 export function generateFilename(settings, name) {
   const part = (v) =>
     typeof v === "number" ? getLocalISOStringSlice(v) : (v ?? "");
-  return [settings.siteUrl, settings.type, part(settings.from), part(settings.to), name]
+  const type = effectiveScope(settings) === "generativeAi" ? `${settings.type}-genai` : settings.type;
+  return [settings.siteUrl, type, part(settings.from), part(settings.to), name]
     .map(sanitizeFilename)
     .join("-");
 }
@@ -706,9 +759,10 @@ export function initHistory(onNavigate) {
 
 export function readSharedUrlState(settings, params) {
   settings.type = params.get("type") || "discover";
+  settings.scope = params.get("scope") || "overall";
   settings.siteUrl = params.get("property") || null;
   settings.page = params.get("page") || null;
-  $("#type").val(settings.type);
+  syncSearchTypeUi(settings);
   showProperty(settings.siteUrl);
   syncPageFilterUi(settings.page);
 }
@@ -748,11 +802,11 @@ export function initPageFilterModal(onApply) {
 // ── navigation, presets, keyboard ────────────────────────────────────────────
 
 /**
- * View switcher links keep the shared state (property, search type, URL filter)
+ * View switcher links keep the shared state (property, search type/scope, URL filter)
  * so switching views doesn't drop the selection. Also wires the Options item.
  */
 export function initViewSwitcher() {
-  const shared = ["property", "type", "page"];
+  const shared = ["property", "type", "scope", "page"];
   const update = () => {
     const current = new URL(document.location.href).searchParams;
     $("[data-view-link]").each(function () {

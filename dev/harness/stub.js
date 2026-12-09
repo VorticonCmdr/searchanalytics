@@ -94,6 +94,24 @@
   function query(body) {
     window.__requests.push(body);
     if (apiFails) return { __error: { code: 403, message: "User does not have sufficient permission for site (harness __apierror)." } };
+    const type = body.type || body.searchType || "web";
+    if (body.scope === "generativeAi") {
+      if (!["web", "webMultimodal", "discover"].includes(type)) {
+        return { __error: { code: 400, message: `scope generativeAi is not supported for type ${type} (harness)` } };
+      }
+      // A fifth of the overall traffic, and no position (as the real API).
+      const res = baseQuery(body);
+      res.rows = res.rows?.map(({ position, ...r }) => ({
+        ...r,
+        clicks: Math.round(r.clicks / 5),
+        impressions: Math.round(r.impressions / 5),
+      }));
+      return res;
+    }
+    return baseQuery(body);
+  }
+
+  function baseQuery(body) {
     const type = body.type || body.searchType;
     if (type === "discover") return {}; // no rows → exercise empty state
     const dims = (body.dimensions || []).map((d) => d.toUpperCase()).join(",");

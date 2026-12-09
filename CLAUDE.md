@@ -30,6 +30,8 @@ npm run dev     # rebuild on change
 
 Bump `version` in `manifest.json` and push to `master`; `.github/workflows/release.yml` builds and attaches `searchanalytics-v<version>.zip` to a GitHub release. Keep `package.json`'s version in sync.
 
+Search type & scope: requests send `type` (never the deprecated `searchType`) plus `scope: "generativeAi"` when the scope select says so and the type supports it (`web`, `webMultimodal`, `discover`; data from 2026-05-18). Build both with `searchTypeParams(settings)` from `common.js`; `scope` is a URL param like `type` (absent = `overall`). With `generativeAi` the API returns no `position`.
+
 Note: GSC hourly data (`dimensions: ["HOUR"]`, `dataState: "HOURLY_ALL"`) only covers roughly the last 10 days, even when the request spans the whole year.
 
 ## Architecture

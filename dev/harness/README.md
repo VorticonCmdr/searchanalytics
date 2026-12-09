@@ -24,6 +24,8 @@ into `dist/`.
   - `DATE`, `PAGE`: the requested range;
   - page filters (`contains`, `equals`, regex, …) are applied;
   - `type=discover` returns no rows, to exercise the empty state;
+  - `scope=generativeAi` returns a fifth of the traffic without `position`, and a 400 for
+    types other than `web`, `webMultimodal` and `discover`;
   - regex filters longer than 4096 characters return a 400;
   - add `&__apierror=1` to a view URL to make every query fail with a 403 (error banner).
 - Every query body is recorded in `window.__requests` for inspection in DevTools.
@@ -36,10 +38,13 @@ into `dist/`.
   metric; CTR alone on the right axis shows % ticks; hours tab; pages tab (arrow keys switch
   tabs); quick ranges; copy for Google Sheets; download CSV; URL filter chip (Enter applies, ×
   clears); `type=discover` shows the "no data" overlay without a stuck spinner.
+- **Scope:** "Generative AI only" sends `scope: "generativeAi"` (check `window.__requests`) and
+  lowers the numbers; switching to Image/Video/News/Google News disables the scope select and
+  drops `scope` from requests; switching back restores it.
 - **Empty & error states:** `&__noauth=1` → "Sign in" overlay; no `property` param → "Choose
   property"; `&__apierror=1` → red banner + "Couldn’t load data" overlay.
 - **Navigation:** view menu keeps property/type/filter; Options item opens the options page;
-  `/` focuses the visible table's search; Back/Forward after a filter, search type, range or
+  `/` focuses the visible table's search; Back/Forward after a filter, search type, scope, range or
   granularity change restores the previous state (URL and view).
 - **Row filter (all three views):** hover a URL in a pages table → funnel → chip shows
   "URLs equal to …" (or "containing" the ID fragment when aggregated by ID).

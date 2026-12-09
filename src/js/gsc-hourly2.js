@@ -33,6 +33,9 @@ import {
   pageFilterFor,
   parseTimestamp,
   readSharedUrlState,
+  searchTypeParams,
+  initSearchTypeControls,
+  syncSearchTypeUi,
   removeFilter,
   setClipboard,
   showChartState,
@@ -51,6 +54,7 @@ const currentURL = new URL(document.location);
 let settings = {
   properties: [],
   type: currentURL.searchParams.get("type") || "discover",
+  scope: currentURL.searchParams.get("scope") || "overall",
   from: parseTimestamp(currentURL.searchParams.get("from")),
   to: parseTimestamp(currentURL.searchParams.get("to")),
   auth: {
@@ -93,7 +97,7 @@ async function getPages() {
   const requestBody = {
     aggregationType: "AUTO",
     dataState: "HOURLY_ALL",
-    type: settings.type,
+    ...searchTypeParams(settings),
     rowLimit: 10000,
     startDate: `${new Date(settings.from).getFullYear()}-01-01`,
     endDate: `${new Date(settings.to).getFullYear()}-12-31`,
@@ -261,7 +265,7 @@ async function getTimeline() {
     aggregationType: "AUTO",
     startRow: 0,
     dimensions: ["HOUR"],
-    searchType: settings.type,
+    ...searchTypeParams(settings),
     rowLimit: 1000,
     dataState: "HOURLY_ALL",
     startDate: `${new Date(settings.from).getFullYear()}-01-01`,
@@ -957,7 +961,7 @@ async function init() {
   initAuth(settings, { onSignIn: loadAll, onSignOut: clearAll });
 
   showProperty(settings.siteUrl);
-  $("#type").val(settings.type);
+  syncSearchTypeUi(settings);
 
   const full = wholeWindow();
   if (!settings.from) {
@@ -974,15 +978,10 @@ async function init() {
 
   initTabs();
 
-  $("#type").on("change", function () {
-    let type = $(this).val();
-    settings.type = type;
-
+  initSearchTypeControls(settings, () => {
     clearChart();
     $pagesTable.bootstrapTable("removeAll");
     $hoursTable.bootstrapTable("removeAll");
-
-    addFilter("type", type);
     getTimeline();
     getPages();
   });
